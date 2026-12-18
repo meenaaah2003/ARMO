@@ -55,3 +55,14 @@ def test_k_invalide():
     d, Q = keygen()
     with pytest.raises(ValueError):
         sign(d, b"abc", k=0)
+
+
+def test_k_trop_grand():
+    d, Q = keygen()
+    with pytest.raises(ValueError):
+        sign(d, b"abc", k=n)
+
+def test_k_valide_accepte():
+    d, Q = keygen()
+    r, s = sign(d, b"abc", k=12345)
+    assert verify(Q, b"abc", (r, s))
