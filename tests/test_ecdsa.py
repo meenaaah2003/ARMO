@@ -66,3 +66,23 @@ def test_k_valide_accepte():
     d, Q = keygen()
     r, s = sign(d, b"abc", k=12345)
     assert verify(Q, b"abc", (r, s))
+
+from crypto.ecdsa import generate_k
+
+def test_k_deterministe():
+    d, Q = keygen()
+    assert generate_k(d, b"abc") == generate_k(d, b"abc")
+
+def test_k_different_selon_message():
+    d, Q = keygen()
+    assert generate_k(d, b"abc") != generate_k(d, b"abd")
+
+def test_signature_deterministe():
+    d, Q = keygen()
+    assert sign(d, b"abc") == sign(d, b"abc")
+
+def test_attaque_nonce_impossible_en_6979():
+    d, Q = keygen()
+    r1, _ = sign(d, b"message 1")
+    r2, _ = sign(d, b"message 2")
+    assert r1 != r2        # k différents, donc r différents
