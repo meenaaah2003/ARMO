@@ -21,6 +21,8 @@ def sign(d, msg, k=None):
         r = R[0] % n
         s = inv_mod(k_utilise, n) * (e + r * d) % n
         if r != 0 and s != 0:
+            if s > n // 2:        # low-s : on garde la plus petite des deux
+                s = n - s
             return (r, s)
 
 
@@ -30,7 +32,7 @@ def verify(Q, msg, signature):
     # 1. contrôles d'entrée
     if Q is None or not is_on_curve(Q):
         return False
-    if not (1 <= r < n and 1 <= s < n):
+    if not (1 <= r < n and 1 <= s <= n // 2):
         return False
 
     # 2. le calcul que tu as fait à la main

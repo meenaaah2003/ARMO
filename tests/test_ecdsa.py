@@ -37,3 +37,15 @@ def test_verify_mauvaise_cle():
     _, Q2 = keygen()
     sig = sign(d, b"abc")
     assert not verify(Q2, b"abc", sig)
+
+def test_sign_est_low_s():
+    d, Q = keygen()
+    for i in range(20):
+        r, s = sign(d, b"msg %d" % i)
+        assert s <= n // 2
+
+def test_malleabilite_refusee():
+    d, Q = keygen()
+    r, s = sign(d, b"Alice paie Bob")
+    assert verify(Q, b"Alice paie Bob", (r, s))
+    assert not verify(Q, b"Alice paie Bob", (r, n - s))   # la jumelle est refusée
