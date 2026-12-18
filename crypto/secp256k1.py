@@ -33,3 +33,13 @@ def point_add(P, Q):
     x3 = (lam*lam - x1 - x2) % p
     y3 = (lam*(x1 - x3) - y1) % p
     return (x3, y3)
+
+
+def scalar_mult(k, P):
+    resultat = None          # O, le zéro
+    while k > 0:
+        if k % 2 == 1:       # bit à 1 : on ajoute
+            resultat = point_add(resultat, P)
+        P = point_add(P, P)  # on double
+        k = k // 2           # bit suivant
+    return resultat

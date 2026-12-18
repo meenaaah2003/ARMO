@@ -25,3 +25,28 @@ def test_oppose():
 
 def test_zero():
     assert point_add(G, None) == G
+
+from crypto.secp256k1 import scalar_mult, n
+
+def test_mult_egale_addition():
+    assert scalar_mult(3, G) == point_add(point_add(G, G), G)
+
+def test_ordre():
+    assert scalar_mult(n, G) is None      # n×G = O
+
+def test_mult_5G():
+    quatre_G = scalar_mult(4, G)
+    assert scalar_mult(5, G) == point_add(quatre_G, G)
+
+def test_mult_sur_la_courbe():
+    assert is_on_curve(scalar_mult(12345, G))
+
+def test_distributivite():
+    # (7+11)G = 7G + 11G
+    assert scalar_mult(18, G) == point_add(scalar_mult(7, G), scalar_mult(11, G))
+
+def test_n_moins_1():
+    # (n-1)G = -G : même x, y opposé
+    x, y = G
+    assert scalar_mult(n - 1, G) == (x, p - y)
+    
