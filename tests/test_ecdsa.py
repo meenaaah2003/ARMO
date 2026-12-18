@@ -1,5 +1,6 @@
 from crypto.secp256k1 import G, n, is_on_curve, scalar_mult
 from crypto.ecdsa import keygen
+import pytest
 
 def test_keygen():
     d, Q = keygen()
@@ -49,3 +50,8 @@ def test_malleabilite_refusee():
     r, s = sign(d, b"Alice paie Bob")
     assert verify(Q, b"Alice paie Bob", (r, s))
     assert not verify(Q, b"Alice paie Bob", (r, n - s))   # la jumelle est refusée
+
+def test_k_invalide():
+    d, Q = keygen()
+    with pytest.raises(ValueError):
+        sign(d, b"abc", k=0)

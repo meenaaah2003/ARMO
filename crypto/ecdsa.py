@@ -14,6 +14,8 @@ def hash_message(msg):
 
 
 def sign(d, msg, k=None):
+    if k is not None and not (1 <= k < n):
+        raise ValueError("k doit être dans [1, n-1]")
     e = hash_message(msg)
     while True:
         k_utilise = secrets.randbelow(n - 1) + 1 if k is None else k
