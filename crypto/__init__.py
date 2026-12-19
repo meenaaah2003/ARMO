@@ -7,7 +7,7 @@ def get_scheme(name: str):
         from .fake_scheme import FakeScheme
         return FakeScheme()
     if name == "ecdsa":
-        from .ecdsa import ECDSAScheme      # membre 2
+        from .ecdsa_adapter import ECDSAScheme      # membre 2
         return ECDSAScheme()
     if name == "eddsa":
         from .eddsa import EdDSAScheme      # membre 3
