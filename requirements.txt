@@ -1,5 +1,7 @@
-pytest
-matplotlib
-cryptography
-PyNaCl
-ecdsa
+pytest>=7
+# --- bibliothèques de RÉFÉRENCE (comparaison, tests croisés, benchmarks) ---
+cryptography>=41
+ecdsa>=0.18
+pynacl>=1.5
+# --- graphiques (membre 5) ---
+matplotlib>=3.7
