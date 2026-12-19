@@ -49,4 +49,5 @@ def test_n_moins_1():
     # (n-1)G = -G : même x, y opposé
     x, y = G
     assert scalar_mult(n - 1, G) == (x, p - y)
-    
+
+

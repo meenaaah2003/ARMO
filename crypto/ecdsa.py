@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 import hmac
-from crypto.secp256k1 import G, n, scalar_mult, point_add, is_on_curve
+from crypto.secp256k1 import G, n, p, b, scalar_mult, point_add, is_on_curve
 from crypto.modmath import inv_mod
 
 def keygen():
@@ -72,3 +72,47 @@ def verify(Q, msg, signature):
     if P is None:
         return False
     return P[0] % n == r
+
+# ---------- Conversions en octets (interface commune de l'équipe) ----------
+
+def sig_to_bytes(sig):
+    # (r, s) -> 64 octets : r (32) || s (32), big-endian
+    r, s = sig
+    return r.to_bytes(32, "big") + s.to_bytes(32, "big")
+
+def sig_from_bytes(data):
+    if len(data) != 64:
+        raise ValueError("une signature fait 64 octets")
+    return int.from_bytes(data[:32], "big"), int.from_bytes(data[32:], "big")
+
+def pubkey_to_bytes(Q):
+    # (x, y) -> 33 octets : préfixe 02 (y pair) ou 03 (y impair), puis x
+    x, y = Q
+    prefixe = b"\x02" if y % 2 == 0 else b"\x03"
+    return prefixe + x.to_bytes(32, "big")
+
+def pubkey_from_bytes(data):
+    if len(data) != 33 or data[0] not in (2, 3):
+        raise ValueError("clé publique compressée invalide")
+    x = int.from_bytes(data[1:], "big")
+    if x >= p:
+        raise ValueError("x hors du corps")
+    y2 = (x * x * x + b) % p
+    y = pow(y2, (p + 1) // 4, p)          # racine carrée mod p (p % 4 == 3)
+    if y * y % p != y2:
+        raise ValueError("x n'est pas sur la courbe")
+    if y % 2 != data[0] % 2:              # choisir le bon des deux y
+        y = p - y
+    return (x, y)
+
+# ---------- Enveloppes : sign/verify en octets ----------
+
+def sign_bytes(d, msg, k=None):
+    return sig_to_bytes(sign(d, msg, k))
+
+def verify_bytes(pk, msg, sig):
+    try:
+        Q = pubkey_from_bytes(pk)
+        return verify(Q, msg, sig_from_bytes(sig))
+    except ValueError:
+        return False

@@ -122,3 +122,34 @@ VECTEURS_SECP256K1 = [
 @pytest.mark.parametrize("d, msg, r, s", VECTEURS_SECP256K1)
 def test_vecteurs_rfc6979_secp256k1(d, msg, r, s):
     assert sign(d, msg) == (r, s)
+
+
+from crypto.ecdsa import (sig_to_bytes, sig_from_bytes, pubkey_to_bytes,
+                          pubkey_from_bytes, sign_bytes, verify_bytes)
+
+def test_pubkey_aller_retour():
+    d, Q = keygen()
+    pk = pubkey_to_bytes(Q)
+    assert len(pk) == 33
+    assert pubkey_from_bytes(pk) == Q
+
+def test_pubkey_G_compressee():
+    x, y = G
+    assert pubkey_to_bytes(G) == b"\x02" + x.to_bytes(32, "big")   # y de G est pair
+
+def test_signature_aller_retour():
+    d, Q = keygen()
+    sig = sign(d, b"abc")
+    data = sig_to_bytes(sig)
+    assert len(data) == 64
+    assert sig_from_bytes(data) == sig
+
+def test_interface_octets():
+    d, Q = keygen()
+    pk = pubkey_to_bytes(Q)
+    sig = sign_bytes(d, b"Alice paie Bob")
+    assert verify_bytes(pk, b"Alice paie Bob", sig)
+    assert not verify_bytes(pk, b"Alice paie Bob 99", sig)
+
+def test_pubkey_invalide_refusee():
+    assert not verify_bytes(b"\x05" + b"\x00" * 32, b"abc", b"\x00" * 64)
