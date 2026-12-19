@@ -153,3 +153,12 @@ def test_interface_octets():
 
 def test_pubkey_invalide_refusee():
     assert not verify_bytes(b"\x05" + b"\x00" * 32, b"abc", b"\x00" * 64)
+
+
+
+def test_malleabilite_sans_low_s():
+    d, Q = keygen()
+    r, s = sign(d, b"Alice paie Bob")
+    jumelle = (r, n - s)
+    assert verify(Q, b"Alice paie Bob", jumelle, low_s=False)   # acceptée sans contre-mesure
+    assert not verify(Q, b"Alice paie Bob", jumelle)            # refusée avec low-s

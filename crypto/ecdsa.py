@@ -52,16 +52,17 @@ def sign(d, msg, k=None):
     return (r, s)
 
 
-def verify(Q, msg, signature):
+def verify(Q, msg, signature, low_s=True):
     r, s = signature
 
     # 1. contrôles d'entrée
     if Q is None or not is_on_curve(Q):
         return False
-    if not (1 <= r < n and 1 <= s <= n // 2):
+    s_max = n // 2 if low_s else n - 1      # low_s=False : mode vulnérable (démo)
+    if not (1 <= r < n and 1 <= s <= s_max):
         return False
 
-    # 2. le calcul que tu as fait à la main
+    # 2. Vérification : P = u1·G + u2·Q, avec w = s^-1, u1 = e·w, u2 = r·w (mod n)
     e = hash_message(msg)
     w = inv_mod(s, n)
     u1 = e * w % n
@@ -72,7 +73,6 @@ def verify(Q, msg, signature):
     if P is None:
         return False
     return P[0] % n == r
-
 # ---------- Conversions en octets (interface commune de l'équipe) ----------
 
 def sig_to_bytes(sig):
