@@ -19,6 +19,7 @@ def _hmac(key, data):
 def generate_k(d, msg):
     x = d.to_bytes(32, "big")
     h1 = hashlib.sha256(msg).digest()
+    h1 = (int.from_bytes(h1, "big") % n).to_bytes(32, "big")   # bits2octets
     V = b"\x01" * 32
     K = b"\x00" * 32
 

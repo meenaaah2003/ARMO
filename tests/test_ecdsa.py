@@ -86,3 +86,39 @@ def test_attaque_nonce_impossible_en_6979():
     r1, _ = sign(d, b"message 1")
     r2, _ = sign(d, b"message 2")
     assert r1 != r2        # k différents, donc r différents
+
+
+from ecdsa import SigningKey, SECP256k1
+from ecdsa.util import sigencode_string
+import hashlib
+
+def test_comparaison_bibliotheque():
+    d = 0xC9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721
+    msg = b"Alice paie Bob"
+
+    sk = SigningKey.from_secret_exponent(d, curve=SECP256k1, hashfunc=hashlib.sha256)
+    sig = sk.sign_deterministic(msg, sigencode=sigencode_string)
+    r_lib = int.from_bytes(sig[:32], "big")
+    s_lib = int.from_bytes(sig[32:], "big")
+
+    if s_lib > n // 2:          # la bibliothèque ne fait pas low-s
+        s_lib = n - s_lib
+
+    assert sign(d, msg) == (r_lib, s_lib)
+
+VECTEURS_SECP256K1 = [
+    # (d, message, r, s), source : gist scalahub (RFC 6979, secp256k1, SHA-256)
+    (1, b"Absence makes the heart grow fonder.",
+     0xAFFF580595971B8C1700E77069D73602AEF4C2A760DBD697881423DFFF845DE8,
+     0x579ADB6A1AC03ACDE461B5821A049EBD39A8A8EBF2506B841B15C27342D2E342),
+    (2, b"Actions speak louder than words.",
+     0x85F28BBC90975B1907A51CBFE7BF0DC1AC74ADE49318EE97498DBBDE3894A31C,
+     0x241D24DA8D263E7AF7FF49BCA6A7A850F0E087FAF6FEF44F85851B0283C3F026),
+    (3, b"All for one and one for all.",
+     0x502C6AC38E1C68CE68F044F5AB680F2880A6C1CD34E70F2B4F945C6FD30ABD03,
+     0x18EF5C6C3392B9D67AD5109C85476A0E159425D7F6ACE2CEBEAA65F02F210BBB),
+]
+
+@pytest.mark.parametrize("d, msg, r, s", VECTEURS_SECP256K1)
+def test_vecteurs_rfc6979_secp256k1(d, msg, r, s):
+    assert sign(d, msg) == (r, s)
