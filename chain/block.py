@@ -1,5 +1,9 @@
-"""block.py - Bloc (MEMBRE 4)  -- à compléter : en-tête (prev_hash, merkle_root, timestamp, nonce, difficulté), hash()."""
+"""Bloc de la blockchain ARMO."""
 from dataclasses import dataclass, field
+import hashlib
+import json
+
+from .merkle import merkle_root as calculate_merkle_root
 
 
 @dataclass
@@ -11,7 +15,16 @@ class Block:
     nonce: int = 0
 
     def merkle_root(self) -> bytes:
-        raise NotImplementedError("membre 4")
+        return calculate_merkle_root([tx.tx_hash() for tx in self.transactions])
 
     def hash(self) -> bytes:
-        raise NotImplementedError("membre 4")
+        """Hash canonique de l'en-tete du bloc (SHA-256)."""
+        header = {
+            "index": self.index,
+            "prev_hash": self.prev_hash.hex(),
+            "merkle_root": self.merkle_root().hex(),
+            "timestamp": self.timestamp,
+            "nonce": self.nonce,
+        }
+        encoded = json.dumps(header, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(encoded).digest()
