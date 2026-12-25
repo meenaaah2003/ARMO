@@ -15,22 +15,24 @@ blockchain-ecdsa-eddsa/
 │   ├── ecdlp.py               [M1] BSGS, Pollard rho, courbes jouets                  (FAIT)
 │   ├── interface.py           contrat commun sign/verify
 │   ├── fake_scheme.py         faux schéma pour que M4 avance tout de suite
-│   ├── ecdsa.py               [M2] ECDSA + RFC 6979 + low-s                           (à faire)
-│   └── eddsa.py               [M3] EdDSA RFC 8032                                     (à faire)
+│   ├── ecdsa.py               [M2] ECDSA + RFC 6979 + low-s + mode brut        (FAIT)
+│   └── eddsa.py               [M3] EdDSA RFC 8032                              (FAIT)
 ├── chain/                     BLOCKCHAIN
-│   ├── transaction.py         [M4]
+│   ├── transaction.py         [M4] transactions signées ECDSA/EdDSA            (FAIT)
 │   ├── merkle.py              [M4]
 │   ├── block.py               [M4]
 │   ├── pow.py                 [M4]
 │   └── blockchain.py          [M4]
 ├── attacks/                   ANALYSE DE SÉCURITÉ
-│   ├── nonce_reuse.py         [M5]
-│   ├── nonce_bias.py          [M5]
-│   ├── malleability.py        [M5]
-│   └── replay.py              [M5 + M4]
+│   ├── nonce_reuse.py         [M5] récupération de clé si k est réutilisé      (FAIT)
+│   ├── nonce_bias.py          [M5] HNP + LLL                                   (FAIT)
+│   ├── lll.py                 [M5] réduction de réseau                         (FAIT)
+│   ├── malleability.py        [M5] (r,s) -> (r,n-s) et low-s                   (FAIT)
+│   └── replay.py              [M5 + M4] rejeu et nonce de compte               (FAIT)
 ├── bench/                     MESURES
-│   ├── benchmark.py           [M5]
-│   └── bench_ecdlp.py         [M1] coût de l'ECDLP en fonction de n                   (FAIT)
+│   ├── benchmark.py           [M5] temps, tailles, débit                       (FAIT)
+│   ├── plot_benchmarks.py     [M5] graphiques                                  (FAIT)
+│   └── bench_ecdlp.py         [M1] coût de l'ECDLP en fonction de n            (FAIT)
 ├── tests/                     un fichier de tests par module (pytest)
 ├── scripts/demo_member1.py    démonstration de la partie M1
 ├── docs/INTERFACES.md         interfaces figées (à lire en premier)
@@ -46,6 +48,8 @@ python -m venv .venv && source .venv/bin/activate      # Windows : .venv\Scripts
 pip install -r requirements.txt
 python -m pytest -q                                    # lancer tous les tests
 python scripts/demo_member1.py                         # démo du membre 1
+python scripts/demo_member5.py                         # attaques, rejeu et contre-mesures
+python bench/benchmark.py                              # temps, tailles, débit + graphiques
 python bench/bench_ecdlp.py                            # coût de l'ECDLP
 ```
 

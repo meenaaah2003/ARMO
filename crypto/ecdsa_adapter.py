@@ -59,7 +59,7 @@ class ECDSAScheme(SignatureScheme):
     def sign(self, private_key, message):
         d = self._private_scalar(private_key)
 
-        signature = ecdsa_impl.sign(d, message)
+        signature = ecdsa_impl.sign(d, message, low_s=self.low_s)
 
         return ecdsa_impl.sig_to_bytes(signature)
 

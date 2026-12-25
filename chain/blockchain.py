@@ -28,16 +28,19 @@ class Blockchain:
             nonces[tx.sender] = nonces.get(tx.sender, 0) + 1
         return balances, nonces
 
-    def add_transaction(self, tx):
-        """Ajoute seulement une transaction signee, au bon nonce et solvable."""
+    def _check_transaction(self, tx, balances, nonces):
         if not tx.verify():
             raise ValueError("Signature de transaction invalide")
-        balances, nonces = self._pending_state()
         expected_nonce = nonces.get(tx.sender, 0)
         if tx.account_nonce != expected_nonce:
             raise ValueError(f"Nonce incorrect : attendu {expected_nonce}")
         if balances.get(tx.sender, 0) < tx.amount:
             raise ValueError("Solde insuffisant")
+
+    def add_transaction(self, tx):
+        """Ajoute seulement une transaction signee, au bon nonce et solvable."""
+        balances, nonces = self._pending_state()
+        self._check_transaction(tx, balances, nonces)
         self.pending_transactions.append(tx)
         return True
 
@@ -45,6 +48,14 @@ class Blockchain:
         """Mine les transactions en attente et met a jour les soldes."""
         if not self.pending_transactions:
             return None
+        # Les objets en attente peuvent avoir ete modifies apres add_transaction.
+        balances, nonces = dict(self.balances), dict(self.account_nonces)
+        for tx in self.pending_transactions:
+            self._check_transaction(tx, balances, nonces)
+            balances[tx.sender] = balances.get(tx.sender, 0) - tx.amount
+            balances[tx.recipient] = balances.get(tx.recipient, 0) + tx.amount
+            nonces[tx.sender] = nonces.get(tx.sender, 0) + 1
+
         previous = self.chain[-1]
         block = Block(
             index=len(self.chain),
@@ -53,16 +64,23 @@ class Blockchain:
             timestamp=int(time.time()),
         )
         mine(block, self.difficulty)
-        for tx in block.transactions:
-            self.balances[tx.sender] = self.balances.get(tx.sender, 0) - tx.amount
-            self.balances[tx.recipient] = self.balances.get(tx.recipient, 0) + tx.amount
-            self.account_nonces[tx.sender] = self.account_nonces.get(tx.sender, 0) + 1
+        self.balances, self.account_nonces = balances, nonces
         self.chain.append(block)
         self.pending_transactions.clear()
         return block
 
     def validate_chain(self) -> bool:
-        """Rejoue toute la chaine et controle hash, Merkle, PoW, signatures et soldes."""
+        """Rejoue toute la chaine et controle hash, Merkle, PoW, signatures et soldes.
+
+        La racine de Merkle est engagee dans block.hash() : toute modification
+        d'une transaction change la racine, le hash du bloc et le lien suivant.
+        """
+        try:
+            return self._validate_chain()
+        except (AttributeError, TypeError, ValueError, KeyError, IndexError):
+            return False
+
+    def _validate_chain(self) -> bool:
         if not self.chain:
             return False
         balances = dict(self.initial_balances)
@@ -82,19 +100,8 @@ class Blockchain:
                 if not check(block, self.difficulty):
                     return False
                 for tx in block.transactions:
-                    if not tx.verify():
-                        return False
-                    expected_nonce = nonces.get(tx.sender, 0)
-                    if tx.account_nonce != expected_nonce:
-                        return False
-                    if balances.get(tx.sender, 0) < tx.amount:
-                        return False
+                    self._check_transaction(tx, balances, nonces)
                     balances[tx.sender] = balances.get(tx.sender, 0) - tx.amount
                     balances[tx.recipient] = balances.get(tx.recipient, 0) + tx.amount
-                    nonces[tx.sender] = expected_nonce + 1
-                # Le hash du bloc depend de sa racine Merkle : on la recalcule.
-                if block.merkle_root() != __import__("chain.merkle", fromlist=["merkle_root"]).merkle_root(
-                    [tx.tx_hash() for tx in block.transactions]
-                ):
-                    return False
+                    nonces[tx.sender] = nonces.get(tx.sender, 0) + 1
         return True

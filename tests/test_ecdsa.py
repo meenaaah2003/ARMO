@@ -162,3 +162,31 @@ def test_malleabilite_sans_low_s():
     jumelle = (r, n - s)
     assert verify(Q, b"Alice paie Bob", jumelle, low_s=False)   # acceptée sans contre-mesure
     assert not verify(Q, b"Alice paie Bob", jumelle)            # refusée avec low-s
+
+
+def test_signature_brute_sans_low_s():
+    d, Q = keygen()
+    r_raw, s_raw = sign(d, b"mode vulnerable", k=12345, low_s=False)
+    r_low, s_low = sign(d, b"mode vulnerable", k=12345, low_s=True)
+    assert r_raw == r_low
+    assert s_low in (s_raw, n - s_raw)
+    assert verify(Q, b"mode vulnerable", (r_raw, s_raw), low_s=False)
+    if s_raw > n // 2:
+        assert not verify(Q, b"mode vulnerable", (r_raw, s_raw), low_s=True)
+
+
+def test_rfc6979_p256_sha256_sample():
+    """RFC 6979, annexe A.2.5 : P-256 + SHA-256, message 'sample'."""
+    from crypto.ecdsa import P256
+
+    d = 0xC9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721
+    qx = 0x60FED4BA255A9D31C961EB74C6356D68C049B8923B61FA6CE669622E60F29FB6
+    qy = 0x7903FE1008B8BC99A41AE9E95628BC64F2F1B20C2D7E9F5177A3C294D4462299
+    k = 0xA6E3C57DD01ABE90086538398355DD4C3B17AA873382B0F24D6129493D8AAD60
+    r = 0xEFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716
+    s = 0xF7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8
+
+    assert generate_k(d, b"sample", curve=P256) == k
+    assert sign(d, b"sample", low_s=False, curve=P256) == (r, s)
+    assert verify((qx, qy), b"sample", (r, s), low_s=False, curve=P256)
+    assert not verify((qx, qy), b"sample", (r, s), low_s=True, curve=P256)

@@ -18,16 +18,20 @@ class Transaction:
 
     def signing_bytes(self) -> bytes:
         """Produit une representation JSON stable, identique a chaque verification."""
-        if not isinstance(self.sender, bytes) or not isinstance(self.recipient, bytes):
-            raise TypeError("sender et recipient doivent etre des bytes")
+        if not isinstance(self.sender, bytes) or not self.sender:
+            raise TypeError("sender doit etre un tableau d'octets non vide")
+        if not isinstance(self.recipient, bytes) or not self.recipient:
+            raise TypeError("recipient doit etre un tableau d'octets non vide")
         if not isinstance(self.amount, int) or isinstance(self.amount, bool) or self.amount <= 0:
             raise ValueError("amount doit etre un entier strictement positif")
-        if not isinstance(self.account_nonce, int) or self.account_nonce < 0:
+        if (not isinstance(self.account_nonce, int) or isinstance(self.account_nonce, bool)
+                or self.account_nonce < 0):
             raise ValueError("account_nonce doit etre un entier positif ou nul")
-        if not isinstance(self.timestamp, int) or self.timestamp < 0:
+        if (not isinstance(self.timestamp, int) or isinstance(self.timestamp, bool)
+                or self.timestamp < 0):
             raise ValueError("timestamp doit etre un entier positif ou nul")
-        if self.scheme not in ("ecdsa", "eddsa", "fake"):
-            raise ValueError("scheme doit etre ecdsa, eddsa ou fake")
+        if self.scheme not in ("ecdsa", "eddsa"):
+            raise ValueError("scheme doit etre ecdsa ou eddsa")
 
         data = {
             "sender": self.sender.hex(),

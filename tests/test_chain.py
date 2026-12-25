@@ -8,11 +8,10 @@ from chain.pow import mine, check
 from chain.blockchain import Blockchain
 
 
-def make_transaction(scheme_name="fake", nonce=0, amount=10):
+def make_transaction(scheme_name="ecdsa", nonce=0, amount=10, seed=b"a" * 32):
     scheme = get_scheme(scheme_name)
-    seed = b"a" * 32
     private_key, public_key = scheme.keygen(seed)
-    tx = Transaction(public_key, b"bob-public-address", amount, nonce, 1700000000, scheme_name)
+    tx = Transaction(public_key, b"bob-public-address", amount, nonce, 1700000000 + nonce, scheme_name)
     tx.sign(private_key)
     return tx, public_key
 
@@ -25,9 +24,14 @@ def test_transaction_signatures_for_both_real_schemes():
         assert not tx.verify()
 
 
-def test_fake_scheme_is_available_for_blockchain_development():
-    tx, _ = make_transaction()
-    assert tx.verify()
+def test_fake_scheme_is_rejected_by_production_transactions():
+    scheme = get_scheme("fake")
+    private_key, public_key = scheme.keygen(b"a" * 32)
+    tx = Transaction(public_key, b"bob", 10, 0, 1, "fake")
+    with pytest.raises(ValueError):
+        tx.sign(private_key)
+    tx.signature = b"\x00" * 64
+    assert not tx.verify()
 
 
 def test_merkle_root_is_deterministic():
@@ -69,3 +73,54 @@ def test_blockchain_rejects_insufficient_balance():
     chain = Blockchain(difficulty=1, initial_balances={alice: 100})
     with pytest.raises(ValueError, match="Solde insuffisant"):
         chain.add_transaction(tx)
+
+
+def test_mixed_real_scheme_chain_is_valid():
+    ecdsa_tx, ecdsa_pk = make_transaction("ecdsa", amount=10, seed=b"\x01" * 32)
+    eddsa_tx, eddsa_pk = make_transaction("eddsa", amount=20, seed=b"\x02" * 32)
+    chain = Blockchain(
+        difficulty=1,
+        initial_balances={ecdsa_pk: 100, eddsa_pk: 100},
+    )
+    assert chain.add_transaction(ecdsa_tx)
+    assert chain.add_transaction(eddsa_tx)
+    assert chain.mine_block() is not None
+    assert chain.validate_chain()
+    assert chain.balances[ecdsa_pk] == 90
+    assert chain.balances[eddsa_pk] == 80
+
+
+def test_tampering_with_stored_transaction_invalidates_chain():
+    tx, alice = make_transaction(amount=10)
+    chain = Blockchain(difficulty=1, initial_balances={alice: 100})
+    chain.add_transaction(tx)
+    chain.mine_block()
+    assert chain.validate_chain()
+    chain.chain[1].transactions[0].amount = 20
+    assert not chain.validate_chain()
+
+
+def test_malformed_chain_returns_false():
+    tx, alice = make_transaction()
+    chain = Blockchain(difficulty=1, initial_balances={alice: 100})
+    chain.add_transaction(tx)
+    chain.mine_block()
+    chain.chain[1].transactions = None
+    assert not chain.validate_chain()
+
+
+def test_scheme_mismatch_invalidates_transaction():
+    tx, _ = make_transaction("ecdsa")
+    tx.scheme = "eddsa"
+    assert not tx.verify()
+
+
+def test_pending_transaction_mutated_after_add_is_not_mined():
+    tx, alice = make_transaction(amount=10)
+    chain = Blockchain(difficulty=1, initial_balances={alice: 100})
+    chain.add_transaction(tx)
+    tx.amount = 200
+    with pytest.raises(ValueError, match="Signature de transaction invalide"):
+        chain.mine_block()
+    assert len(chain.chain) == 1
+    assert chain.balances[alice] == 100
