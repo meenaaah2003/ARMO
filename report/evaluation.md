@@ -1,57 +1,59 @@
-# Évaluation expérimentale
+# Experimental Evaluation
 
-**Membre 5**
+**Member 5**
 
-## 1. Méthodologie
+## 1. Methodology
 
-Le script `bench/benchmark.py` mesure :
+The `bench/benchmark.py` script measures:
 
-- la génération de clés, la signature et la vérification pour le code maison ECDSA/EdDSA, `python-ecdsa` et PyNaCl ;
-- les tailles de clés et de signatures en représentation brute ;
-- le débit de `validate_chain()` sur des blocs mixtes ECDSA/EdDSA de 1, 10 et 50 transactions.
+- key generation, signing and verification for our in-house ECDSA/EdDSA code, `python-ecdsa` and PyNaCl;
+- key and signature sizes in raw representation;
+- the throughput of `validate_chain()` on mixed ECDSA/EdDSA blocks of 1, 10 and 50 transactions.
 
-Chaque mesure de temps effectue 10 appels par répétition, avec 7 répétitions après échauffement. Les résultats détaillés sont dans `bench/results.csv`, `bench/sizes.csv` et `bench/throughput.csv` ; les graphiques sont `bench/timings.png`, `bench/sizes.png` et `bench/throughput.png`. L'environnement enregistré est Python 3.15.3 sous Windows 11, avec `python-ecdsa` 0.19.2, PyNaCl 1.6.2 et SymPy 1.14.0.
+Each timing measurement performs 10 calls per repetition, with 7 repetitions after warm-up. Detailed results are in `bench/results.csv`, `bench/sizes.csv` and `bench/throughput.csv`; the plots are `bench/timings.png`, `bench/sizes.png` and `bench/throughput.png`. The recorded environment is Python 3.15.3 on Windows 11, with `python-ecdsa` 0.19.2, PyNaCl 1.6.2 and SymPy 1.14.0.
 
-Les signatures de référence ECDSA sont encodées en `r ‖ s` brut pour être comparées aux 64 octets du projet. Les clés publiques ECDSA sont compressées sur 33 octets.
+The reference ECDSA signatures are encoded as raw $r \,\|\, s$ so that they can be compared with the project's 64-byte signatures. ECDSA public keys are compressed to 33 bytes.
 
-## 2. Temps des opérations
+## 2. Operation Timings
 
-Temps moyen en millisecondes (extrait de `bench/results.csv`) :
+Mean time in milliseconds (excerpt from `bench/results.csv`):
 
-| Implémentation | Schéma | keygen | sign | verify |
-|---|---:|---:|---:|---:|
-| maison | ECDSA | 13,74 | 3,51 | 6,59 |
-| maison | EdDSA | 2,94 | 5,49 | 11,72 |
-| python-ecdsa | ECDSA | 0,85 | 0,98 | 3,92 |
-| PyNaCl | EdDSA | 0,07 | 0,05 | 0,16 |
+| Implementation | Scheme | keygen | sign | verify |
+|---|---|---:|---:|---:|
+| in-house | ECDSA | 13.74 | 3.51 | 6.59 |
+| in-house | EdDSA | 2.94 | 5.49 | 11.72 |
+| python-ecdsa | ECDSA | 0.85 | 0.98 | 3.92 |
+| PyNaCl | EdDSA | 0.07 | 0.05 | 0.16 |
 
-Le code maison est volontairement pédagogique : opérations de courbe en Python, contrôles explicites et absence d'optimisations bas niveau. Les bibliothèques de référence utilisent du code optimisé et, pour PyNaCl, du code natif. L'écart de performance est donc attendu et ne remet pas en cause la correction des vecteurs RFC.
+The in-house code is deliberately educational: curve operations written in Python, explicit checks and no low-level optimizations. The reference libraries use optimized code and, in PyNaCl's case, native code. The performance gap is therefore expected and does not call into question the correctness established by the RFC test vectors.
 
-ECDSA maison est plus rapide en signature qu'EdDSA maison dans ces mesures, tandis que la vérification EdDSA est plus coûteuse. Cela reflète l'implémentation Python et les tailles de scalaires, pas une hiérarchie générale entre les deux familles.
+In these measurements, in-house ECDSA signs faster than in-house EdDSA, while EdDSA verification is more expensive. This reflects the Python implementation and the scalar sizes, not a general ranking of the two families.
 
-## 3. Tailles
+## 3. Sizes
 
-| Implémentation | Schéma | clé privée | clé publique | signature |
-|---|---:|---:|---:|---:|
-| maison | ECDSA | 32 | 33 | 64 |
-| maison | EdDSA | 32 | 32 | 64 |
+Sizes in bytes:
+
+| Implementation | Scheme | Private key | Public key | Signature |
+|---|---|---:|---:|---:|
+| in-house | ECDSA | 32 | 33 | 64 |
+| in-house | EdDSA | 32 | 32 | 64 |
 | python-ecdsa | ECDSA | 32 | 33 | 64 |
 | PyNaCl | EdDSA | 32 | 32 | 64 |
 
-Les signatures sont de même taille dans les deux schémas. Ed25519 utilise une clé publique de 32 octets, contre 33 octets pour secp256k1 compressée. Une signature ECDSA DER serait de longueur variable ; la forme brute fixe de 64 octets est utilisée par la blockchain.
+Signatures are the same size in both schemes. Ed25519 uses a 32-byte public key, compared with 33 bytes for compressed secp256k1. A DER-encoded ECDSA signature would have a variable length; the blockchain uses the fixed 64-byte raw form.
 
-## 4. Débit de validation
+## 4. Validation Throughput
 
-La chaîne de mesure alterne ECDSA et EdDSA, avec une difficulté nulle pour isoler le coût des signatures et de la validation. Chaque mesure valide la chaîne complète depuis le bloc de genèse.
+The benchmark chain alternates between ECDSA and EdDSA, with zero difficulty to isolate the cost of signatures and validation. Each measurement validates the complete chain starting from the genesis block.
 
-| Transactions dans le bloc | Temps moyen (ms) | Débit (tx/s) |
+| Transactions in the block | Mean time (ms) | Throughput (tx/s) |
 |---:|---:|---:|
-| 1 | 8,14 | 122,8 |
-| 10 | 91,65 | 109,1 |
-| 50 | 456,97 | 109,4 |
+| 1 | 8.14 | 122.8 |
+| 10 | 91.65 | 109.1 |
+| 50 | 456.97 | 109.4 |
 
-Le coût est presque linéaire en nombre de transactions. Le débit se stabilise autour de 110 transactions par seconde dans cet environnement. Cette valeur inclut la vérification cryptographique, le rejeu des soldes et des nonces, le chaînage et les hashes ; elle n'inclut pas le minage, volontairement fixé à une difficulté nulle.
+The cost is almost linear in the number of transactions. Throughput stabilizes at around 110 transactions per second in this environment. This figure includes cryptographic verification, the replay of balances and nonces, block chaining and hashing; it does not include mining, which is deliberately set to zero difficulty.
 
-## 5. Limites
+## 5. Limitations
 
-Les temps varient selon la machine, la charge et la version de Python. Les bibliothèques de référence ne suivent pas exactement le même chemin de code que le projet (par exemple la gestion interne des nonces et le format de sérialisation). Les mesures restent utiles pour comparer des ordres de grandeur et pour vérifier que la validation de la chaîne reste pratique sur des blocs pédagogiques.
+Timings vary with the machine, its load and the Python version. The reference libraries do not follow exactly the same code path as the project (for example, in their internal nonce handling and serialization format). The measurements are nevertheless useful for comparing orders of magnitude and for checking that chain validation remains practical on educational-scale blocks.
