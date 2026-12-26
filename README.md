@@ -43,6 +43,8 @@ blockchain-ecdsa-eddsa/
 
 ## Démarrage
 
+### Python
+
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
@@ -51,6 +53,18 @@ python scripts/demo_member1.py                         # démo du membre 1
 python scripts/demo_member5.py                         # attaques, rejeu et contre-mesures
 python bench/benchmark.py                              # temps, tailles, débit + graphiques
 python bench/bench_ecdlp.py                            # coût de l'ECDLP
+```
+
+### uv (Recommended)
+
+```bash
+uv venv
+uv pip install -r requirements.txt
+uv run python -m pytest -q                             # lancer tous les tests
+uv run python scripts/demo_member1.py                  # démo du membre 1
+uv run python scripts/demo_member5.py                  # attaques, rejeu et contre-mesures
+uv run python bench/benchmark.py                       # temps, tailles, débit + graphiques
+uv run python bench/bench_ecdlp.py                     # coût de l'ECDLP
 ```
 
 ## Organisation Git
