@@ -10,7 +10,7 @@ The `bench/benchmark.py` script measures:
 - key and signature sizes in raw representation;
 - the throughput of `validate_chain()` on mixed ECDSA/EdDSA blocks of 1, 10 and 50 transactions.
 
-Each timing measurement performs 10 calls per repetition, with 7 repetitions after warm-up. Detailed results are in `bench/results.csv`, `bench/sizes.csv` and `bench/throughput.csv`; the plots are `bench/timings.png`, `bench/sizes.png` and `bench/throughput.png`. The recorded environment is Python 3.15.3 on Windows 11, with `python-ecdsa` 0.19.2, PyNaCl 1.6.2 and SymPy 1.14.0.
+Each timing measurement performs 10 calls per repetition, with 7 repetitions after warm-up. Detailed results are in `bench/results.csv`, `bench/sizes.csv` and `bench/throughput.csv`; the plots are `bench/timings.png`, `bench/sizes.png` and `bench/throughput.png`. The recorded environment is Python 3.12.10 on Windows 11, with `python-ecdsa` 0.19.2, PyNaCl 1.6.2 and SymPy 1.14.0.
 
 The reference ECDSA signatures are encoded as raw $r \,\|\, s$ so that they can be compared with the project's 64-byte signatures. ECDSA public keys are compressed to 33 bytes.
 
@@ -20,10 +20,10 @@ Mean time in milliseconds (excerpt from `bench/results.csv`):
 
 | Implementation | Scheme | keygen | sign | verify |
 |---|---|---:|---:|---:|
-| in-house | ECDSA | 13.74 | 3.51 | 6.59 |
-| in-house | EdDSA | 2.94 | 5.49 | 11.72 |
-| python-ecdsa | ECDSA | 0.85 | 0.98 | 3.92 |
-| PyNaCl | EdDSA | 0.07 | 0.05 | 0.16 |
+| in-house | ECDSA | 11.67 | 2.93 | 5.57 |
+| in-house | EdDSA | 1.81 | 3.90 | 6.71 |
+| python-ecdsa | ECDSA | 0.50 | 0.66 | 2.28 |
+| PyNaCl | EdDSA | 0.03 | 0.04 | 0.15 |
 
 The in-house code is deliberately educational: curve operations written in Python, explicit checks and no low-level optimizations. The reference libraries use optimized code and, in PyNaCl's case, native code. The performance gap is therefore expected and does not call into question the correctness established by the RFC test vectors.
 
@@ -48,11 +48,11 @@ The benchmark chain alternates between ECDSA and EdDSA, with zero difficulty to 
 
 | Transactions in the block | Mean time (ms) | Throughput (tx/s) |
 |---:|---:|---:|
-| 1 | 8.14 | 122.8 |
-| 10 | 91.65 | 109.1 |
-| 50 | 456.97 | 109.4 |
+| 1 | 4.58 | 218.3 |
+| 10 | 67.60 | 147.9 |
+| 50 | 333.05 | 150.1 |
 
-The cost is almost linear in the number of transactions. Throughput stabilizes at around 110 transactions per second in this environment. This figure includes cryptographic verification, the replay of balances and nonces, block chaining and hashing; it does not include mining, which is deliberately set to zero difficulty.
+The cost is almost linear in the number of transactions. Throughput stabilizes at around 150 transactions per second in this environment. This figure includes cryptographic verification, the replay of balances and nonces, block chaining and hashing; it does not include mining, which is deliberately set to zero difficulty.
 
 ## 5. Limitations
 
