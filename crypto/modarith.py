@@ -28,14 +28,18 @@ def egcd(a: int, b: int) -> tuple[int, int, int]:
         old_r, r = r, old_r - q * r
         old_s, s = s, old_s - q * s
         old_t, t = t, old_t - q * t
+    if old_r < 0:
+        old_r, old_s, old_t = -old_r, -old_s, -old_t
     return old_r, old_s, old_t
 
 
 def inv_mod(a: int, m: int) -> int:
     """Inverse de a modulo m (a * inv_mod(a, m) = 1 mod m).
 
-    Lève ValueError si a n'est pas inversible modulo m (pgcd != 1).
+    Exige m > 1 et lève ValueError si a n'est pas inversible (pgcd != 1).
     """
+    if not isinstance(m, int) or isinstance(m, bool) or m <= 1:
+        raise ValueError("m doit être un entier supérieur à 1")
     a %= m
     g, x, _ = egcd(a, m)
     if g != 1:
@@ -46,8 +50,15 @@ def inv_mod(a: int, m: int) -> int:
 # ----------------------------------------------------------------------
 # Résidus quadratiques et racine carrée modulaire
 # ----------------------------------------------------------------------
+def _validate_odd_modulus(p: int) -> None:
+    """Vérifie la forme du module; les algorithmes supposent aussi p premier."""
+    if not isinstance(p, int) or isinstance(p, bool) or p < 3 or p % 2 == 0:
+        raise ValueError("p doit être un entier impair supérieur ou égal à 3")
+
+
 def legendre(a: int, p: int) -> int:
     """Symbole de Legendre (a/p) pour p premier impair : 0, 1 ou -1 (critère d'Euler)."""
+    _validate_odd_modulus(p)
     a %= p
     if a == 0:
         return 0
@@ -66,6 +77,7 @@ def sqrt_mod(a: int, p: int) -> int:
       * p = 5 mod 8 : formule d'Atkin                    (Ed25519, p = 2^255 - 19)
       * p = 1 mod 8 : algorithme de Tonelli-Shanks (général)
     """
+    _validate_odd_modulus(p)
     a %= p
     if a == 0:
         return 0
@@ -150,7 +162,9 @@ def next_prime(n: int) -> int:
 
 
 def factorize_small(n: int) -> dict[int, int]:
-    """Factorisation par divisions successives (pour n petit : ordres de courbes jouets)."""
+    """Factorise un entier positif par divisions successives (pour les petits ordres)."""
+    if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+        raise ValueError("n doit être un entier positif")
     f: dict[int, int] = {}
     d = 2
     while d * d <= n:

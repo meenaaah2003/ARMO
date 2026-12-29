@@ -35,6 +35,7 @@ blockchain-ecdsa-eddsa/
 │   └── bench_ecdlp.py         [M1] coût de l'ECDLP en fonction de n            (FAIT)
 ├── tests/                     un fichier de tests par module (pytest)
 ├── scripts/demo_member1.py    démonstration de la partie M1
+├── gui.py                     interface graphique pédagogique (Tkinter)
 ├── docs/INTERFACES.md         interfaces figées (à lire en premier)
 ├── report/                    rapport (plan de la théorie fourni par M1)
 ├── .github/workflows/tests.yml  intégration continue (pytest à chaque push)
@@ -49,6 +50,7 @@ blockchain-ecdsa-eddsa/
 python -m venv .venv && source .venv/bin/activate      # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
 python -m pytest -q                                    # lancer tous les tests
+python gui.py                                          # interface graphique
 python scripts/demo_member1.py                         # démo du membre 1
 python scripts/demo_member5.py                         # attaques, rejeu et contre-mesures
 python bench/benchmark.py                              # temps, tailles, débit + graphiques
@@ -61,6 +63,7 @@ python bench/bench_ecdlp.py                            # coût de l'ECDLP
 uv venv
 uv pip install -r requirements.txt
 uv run python -m pytest -q                             # lancer tous les tests
+uv run python gui.py                                   # interface graphique
 uv run python scripts/demo_member1.py                  # démo du membre 1
 uv run python scripts/demo_member5.py                  # attaques, rejeu et contre-mesures
 uv run python bench/benchmark.py                       # temps, tailles, débit + graphiques

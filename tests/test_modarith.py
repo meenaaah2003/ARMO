@@ -17,6 +17,13 @@ def test_egcd_bezout():
     assert egcd(240, 46)[0] == 2
 
 
+@pytest.mark.parametrize("a,b", [(-12, 18), (12, -18), (-12, -18)])
+def test_egcd_returns_nonnegative_gcd_for_signed_inputs(a, b):
+    g, x, y = egcd(a, b)
+    assert g == 6
+    assert a * x + b * y == g
+
+
 @pytest.mark.parametrize("p", [P_SECP, P_ED, 97, 17])
 def test_inv_mod_matches_builtin(p):
     rng = random.Random(1)
@@ -31,6 +38,12 @@ def test_inv_mod_not_invertible():
         inv_mod(6, 9)
     with pytest.raises(ValueError):
         inv_mod(0, 97)
+
+
+@pytest.mark.parametrize("modulus", [0, 1, -7, True])
+def test_inv_mod_rejects_invalid_modulus(modulus):
+    with pytest.raises(ValueError, match="entier supérieur à 1"):
+        inv_mod(3, modulus)
 
 
 @pytest.mark.parametrize("p", [P_SECP, P_ED, 17, 41, 998244353, 7, 13])
@@ -50,6 +63,14 @@ def test_sqrt_mod_non_residue():
     assert legendre(3, 7) == -1 and legendre(2, 7) == 1 and legendre(0, 7) == 0
 
 
+@pytest.mark.parametrize("p", [0, 1, 2, 4, -7, True])
+def test_legendre_and_sqrt_reject_invalid_modulus(p):
+    with pytest.raises(ValueError, match="entier impair"):
+        legendre(1, p)
+    with pytest.raises(ValueError, match="entier impair"):
+        sqrt_mod(1, p)
+
+
 def test_sqrt_minus_one_ed25519():
     # -1 est un carré modulo 2^255-19 (p = 1 mod 4) : condition d'exhaustivité des formules d'Edwards
     r = sqrt_mod(P_ED - 1, P_ED)
@@ -61,6 +82,12 @@ def test_primality():
     assert not is_probable_prime(P_ED - 2 * 3) and not is_probable_prime(561)  # 561 = Carmichael
     assert next_prime(90) == 97
     assert factorize_small(360) == {2: 3, 3: 2, 5: 1}
+
+
+@pytest.mark.parametrize("value", [0, -1, -12, True])
+def test_factorize_small_rejects_nonpositive_or_boolean_input(value):
+    with pytest.raises(ValueError, match="entier positif"):
+        factorize_small(value)
 
 
 def test_bytes_conversions():

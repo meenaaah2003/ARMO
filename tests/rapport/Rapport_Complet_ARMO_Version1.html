@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ARMO — Blockchain avec signatures ECDSA et EdDSA</title>
+<style>
+  @page {
+    size: A4;
+    margin: 19mm 18mm 19mm;
+    @bottom-left { content: "ARMO — M1 SSI"; color: #64748b; font-size: 8pt; }
+    @bottom-right { content: counter(page); color: #64748b; font-size: 8pt; }
+  }
+  :root { color-scheme: light; }
+  body {
+    color: #172033;
+    font-family: "DejaVu Sans", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.52;
+  }
+  h1, h2, h3 { color: #17365d; line-height: 1.2; }
+  h1 { font-size: 24pt; margin: 0 0 12pt; }
+  h2 { font-size: 17pt; margin: 0 0 12pt; border-bottom: 1px solid #b7c8df; padding-bottom: 5pt; }
+  h3 { font-size: 12pt; margin: 14pt 0 5pt; }
+  p { margin: 0 0 8pt; text-align: justify; }
+  ul, ol { margin: 4pt 0 10pt; padding-left: 22pt; }
+  li { margin: 0 0 3pt; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; color: #263d5a; }
+  .cover {
+    height: 245mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    page-break-after: always;
+  }
+  .cover .eyebrow { color: #58708e; font-size: 12pt; letter-spacing: 2px; }
+  .cover h1 { font-size: 30pt; margin: 30pt 0 16pt; }
+  .cover .subtitle { color: #42556f; font-size: 16pt; }
+  .cover .meta { margin-top: 55pt; line-height: 1.9; }
+  .cover .rule { width: 95px; height: 4px; background: #d3a344; margin: 15pt auto; }
+  .chapter { page-break-before: always; }
+  .lead { color: #344966; font-size: 11pt; }
+  .callout {
+    border-left: 4px solid #d3a344;
+    background: #f4f7fb;
+    padding: 9pt 12pt;
+    margin: 10pt 0 12pt;
+  }
+  .warning { border-left-color: #b94a48; background: #fff5f4; }
+  .equation {
+    text-align: center;
+    font-family: "DejaVu Sans", Arial, sans-serif;
+    font-size: 11pt;
+    margin: 9pt 0;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 9pt 0 13pt; font-size: 9pt; }
+  th { background: #17365d; color: white; text-align: left; }
+  th, td { border: 1px solid #c8d3e0; padding: 5pt 7pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #f4f7fb; }
+  figure { margin: 12pt auto; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 145mm; object-fit: contain; }
+  figcaption { color: #52657e; font-size: 8.5pt; margin-top: 4pt; }
+  .toc a { color: #17365d; text-decoration: none; }
+  .small { color: #52657e; font-size: 8.5pt; }
+  .keep { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="eyebrow">PROJET ARMO · MASTER 1 SSI</div>
+  <div class="rule"></div>
+  <h1>Blockchain avec transactions signées<br>ECDSA et EdDSA</h1>
+  <div class="subtitle">Fondements mathématiques, implémentation, sécurité et mesures</div>
+  <div class="meta">
+    <strong>Université des Sciences et de la Technologie Houari Boumediene</strong><br>
+    Module ARMO · Encadrement : Dr Djamila Dahmani<br>
+    Contributions des membres 1 à 5<br>
+    Rapport consolidé · 28 décembre 2026
+  </div>
+</section>
+
+<section>
+  <h2>Résumé</h2>
+  <p>Ce projet étudie une blockchain minimale dont les transactions peuvent être signées avec ECDSA sur secp256k1 ou EdDSA sur Ed25519. Il relie l’arithmétique sur corps finis, les lois de groupe des courbes elliptiques, les signatures numériques et les mécanismes d’intégrité d’une chaîne de blocs.</p>
+  <p>Le dépôt contient des implémentations pédagogiques de l’arithmétique modulaire, des courbes de Weierstrass et d’Edwards, ECDSA, EdDSA, les transactions signées, les arbres de Merkle, une preuve de travail configurable et la validation complète d’une chaîne. Des expériences illustrent la réutilisation et le biais des nonces ECDSA, la malléabilité et le rejeu. Une interface graphique Tkinter permet de présenter les signatures et une chaîne mixte.</p>
+  <div class="callout">
+    <strong>Résultats vérifiés pour cette version :</strong> 135 tests passent; les signatures sont testées avec des vecteurs RFC et les mesures de performance ont été relancées sur l’environnement Linux de ce rapport. Les valeurs sont pédagogiques et ne constituent pas une certification de sécurité.
+  </div>
+  <p><strong>Mots-clés :</strong> cryptographie sur courbes elliptiques, ECDSA, Ed25519, blockchain, ECDLP, nonce, arbre de Merkle.</p>
+</section>
+
+<section>
+  <h2>Sommaire</h2>
+  <ol class="toc">
+    <li><a href="#intro">Contexte et objectifs</a></li>
+    <li><a href="#architecture">Architecture et méthode</a></li>
+    <li><a href="#member1">Membre 1 — mathématiques, courbes et ECDLP</a></li>
+    <li><a href="#member2">Membre 2 — ECDSA</a></li>
+    <li><a href="#member3">Membre 3 — EdDSA / Ed25519</a></li>
+    <li><a href="#member4">Membre 4 — blockchain</a></li>
+    <li><a href="#member5">Membre 5 — sécurité et attaques</a></li>
+    <li><a href="#evaluation">Évaluation expérimentale</a></li>
+    <li><a href="#gui">Interface graphique pédagogique</a></li>
+    <li><a href="#validation">Tests et reproductibilité</a></li>
+    <li><a href="#limits">Limites et améliorations</a></li>
+    <li><a href="#conclusion">Conclusion et références</a></li>
+    <li><a href="#appendix-tests">Annexe A — matrice de validation</a></li>
+    <li><a href="#appendix-example">Annexe B — exemple numérique et parcours transactionnel</a></li>
+  </ol>
+  <p class="small">Les rapports individuels PDF fournis pour les membres 2, 3 et 4 ont été utilisés comme sources puis harmonisés avec le code et les tests présents dans le dépôt. Les noms des membres n’étant pas indiqués, ils ne sont pas inventés dans ce document.</p>
+</section>
+
+<section class="chapter" id="intro">
+  <h2>1. Contexte et objectifs</h2>
+  <p>Une blockchain est un registre dont les blocs sont liés par des empreintes cryptographiques. Les signatures numériques servent à authentifier les transactions et à détecter toute modification du message signé. La sécurité des schémas à courbe elliptique dépend notamment de la difficulté du problème du logarithme discret et, pour ECDSA, d’une génération correcte du nonce.</p>
+  <p>Le projet compare deux familles courantes : ECDSA sur secp256k1 et EdDSA sous la forme Ed25519. L’objectif n’est pas de produire un réseau distribué exploitable en production, mais de rendre visibles les étapes mathématiques et logicielles qui composent une blockchain minimale.</p>
+  <h3>Objectifs de travail</h3>
+  <ul>
+    <li>implémenter et tester l’arithmétique modulaire, les opérations de groupe et la multiplication scalaire;</li>
+    <li>étudier les paramètres, l’ordre, le cofacteur et les sous-groupes de petit ordre;</li>
+    <li>implémenter ECDSA, RFC 6979, low-s et EdDSA RFC 8032, puis comparer à des bibliothèques de référence;</li>
+    <li>construire des transactions signées, blocs, arbre de Merkle, preuve de travail et validation de chaîne;</li>
+    <li>démontrer les erreurs classiques liées aux nonces, la malléabilité, le rejeu et les limites de l’implémentation;</li>
+    <li>mesurer les temps, tailles de clés/signatures et le débit de validation.</li>
+  </ul>
+</section>
+
+<section class="chapter" id="architecture">
+  <h2>2. Architecture et méthode</h2>
+  <p>Le projet est organisé en modules indépendants : <code>crypto/</code> regroupe les primitives et signatures; <code>chain/</code> représente le registre; <code>attacks/</code> contient les démonstrations de sécurité; <code>bench/</code> fournit mesures et graphiques; <code>tests/</code> regroupe les tests unitaires. Les interfaces exposent les opérations de génération de clés, signature et vérification afin que la blockchain puisse sélectionner le schéma indiqué par chaque transaction.</p>
+  <p>La transaction sérialise ses champs sous une forme JSON déterministe : clé publique de l’expéditeur, destinataire, montant, nonce de compte, horodatage et type de schéma. Les octets ainsi produits sont signés. La signature est comprise dans le hash de transaction, puis les hashes des transactions sont agrégés dans la racine de Merkle du bloc.</p>
+  <div class="callout">
+    <strong>Chaîne de traitement :</strong> champs de transaction → sérialisation canonique → signature → hash de transaction → racine de Merkle → hash du bloc → lien avec le bloc précédent → validation des règles et des signatures.
+  </div>
+  <h3>Répartition des contributions</h3>
+  <table>
+    <tr><th>Membre</th><th>Responsabilité principale</th></tr>
+    <tr><td>1</td><td>Arithmétique modulaire, courbes, cofacteur, ECDLP et théorie.</td></tr>
+    <tr><td>2</td><td>ECDSA, nonce RFC 6979, low-s, vecteurs et comparaison.</td></tr>
+    <tr><td>3</td><td>EdDSA/Ed25519, RFC 8032, contrôles et comparaison.</td></tr>
+    <tr><td>4</td><td>Transactions, blocs, Merkle, preuve de travail et validation.</td></tr>
+    <tr><td>5</td><td>Attaques, rejeu, sécurité, benchmarks et visualisations.</td></tr>
+  </table>
+</section>
+
+<section class="chapter" id="member1">
+  <h2>3. Membre 1 — fondements mathématiques et ECDLP</h2>
+  <h3>3.1 Corps finis et arithmétique</h3>
+  <p>Pour un nombre premier impair p, les coordonnées sont calculées dans Fₚ = Z/pZ. Tout élément non nul possède un inverse modulo p, calculé par l’algorithme d’Euclide étendu. Le symbole de Legendre distingue les carrés et non-carrés modulo p. La racine carrée modulaire utilise une exponentiation lorsque p ≡ 3 (mod 4), la méthode d’Atkin lorsque p ≡ 5 (mod 8), et Tonelli–Shanks lorsque p ≡ 1 (mod 8).</p>
+  <p>Exemple : 4⁻¹ (mod 11) = 3, car 4 × 3 = 12 ≡ 1 (mod 11). Les conversions d’entiers en octets big-endian servent au format ECDSA; Ed25519 emploie le little-endian.</p>
+  <h3>3.2 Courbe de Weierstrass secp256k1</h3>
+  <p>Une courbe courte de Weierstrass est définie par y² = x³ + ax + b (mod p), avec discriminant non nul. Pour secp256k1, a = 0, b = 7, p = 2²⁵⁶ − 2³² − 977; le point de base G a un ordre premier n et le cofacteur est h = 1.</p>
+  <p>Pour P = (x₁,y₁) et Q = (x₂,y₂), si x₁ ≠ x₂, la pente de la corde est λ = (y₂ − y₁)/(x₂ − x₁); pour doubler P, la tangente donne λ = (3x₁² + a)/(2y₁). Dans les deux cas, x₃ = λ² − x₁ − x₂ et y₃ = λ(x₁ − x₃) − y₁. Le point à l’infini O est le neutre; P + (−P) = O.</p>
+  <p>Le code pédagogique expose les formules affines et accélère la multiplication scalaire avec des coordonnées jacobiennes (X,Y,Z), où x = X/Z² et y = Y/Z³. Une seule inversion modulaire est alors nécessaire à la conversion finale.</p>
+  <h3>3.3 Courbe d’Edwards et cofacteur</h3>
+  <p>Ed25519 utilise l’équation tordue −x² + y² = 1 + dx²y² (mod p), avec p = 2²⁵⁵ − 19 et d = −121665/121666 (mod p). Le neutre est (0,1); le cofacteur vaut 8, et l’ordre du groupe est 8ℓ, où ℓ est premier.</p>
+  <p>La formule affine unifiée réutilisée pour l’addition et le doublement est :</p>
+  <div class="equation">x₃ = (x₁y₂ + x₂y₁)/(1 + dx₁x₂y₁y₂), &nbsp; y₃ = (y₁y₂ + x₁x₂)/(1 − dx₁x₂y₁y₂).</div>
+  <p>La version rapide utilise les coordonnées étendues (X,Y,Z,T). Le code sait encoder/décoder les points, contrôler l’appartenance au sous-groupe premier et construire des points de torsion. Ces contrôles sont importants car un point arbitraire de la courbe n’est pas nécessairement dans le sous-groupe engendré par la base B.</p>
+  <h3>3.4 Multiplication scalaire et ECDLP</h3>
+  <p>Double-and-add calcule kP en O(log k) opérations de groupe. BSGS et Pollard rho résolvent le logarithme discret sur de petites courbes jouets; tous deux ont un coût attendu d’ordre O(√n). BSGS consomme aussi O(√n) mémoire, tandis que Pollard rho utilise une mémoire faible.</p>
+  <p>La génération des courbes jouets du dépôt compte les points par énumération, ce qui borne sa taille pratique. Les mesures suivantes indiquent les bits utilisés pour construire le corps p, ainsi que l’ordre réel n; ces deux valeurs ne sont pas interchangeables.</p>
+  <table>
+    <tr><th>Bits du corps</th><th>Ordre n</th><th>√n</th><th>Opérations BSGS moy.</th><th>Opérations rho moy.</th></tr>
+    <tr><td>12</td><td>619</td><td>24</td><td>35</td><td>110</td></tr>
+    <tr><td>14</td><td>1 759</td><td>41</td><td>59</td><td>178</td></tr>
+    <tr><td>16</td><td>42 937</td><td>207</td><td>296</td><td>1 009</td></tr>
+    <tr><td>18</td><td>55 337</td><td>235</td><td>336</td><td>787</td></tr>
+    <tr><td>20</td><td>332 399</td><td>576</td><td>823</td><td>2 249</td></tr>
+  </table>
+  <figure>
+    <img src="../../bench/ecdlp_cost.png" alt="Coût mesuré des algorithmes BSGS et Pollard rho">
+    <figcaption>Figure 1 — Comptage des opérations de groupe sur des courbes jouets. Ces tailles ne simulent pas une attaque sur secp256k1.</figcaption>
+  </figure>
+  <div class="callout warning">
+    <strong>Écart au plan initial :</strong> l’expérience actuelle atteint un ordre de 332 399, bien en dessous de la plage 2²⁰–2³⁰ suggérée. L’énumération des points limite l’extension directe; le rapport ne présente donc pas ces tailles comme atteintes. Pour aller plus loin, il faudrait changer la méthode de génération/compte de courbe ou augmenter le coût expérimental de façon maîtrisée.
+  </div>
+  <h3>3.5 Preuves de correction des vérifications</h3>
+  <p><strong>ECDSA.</strong> La signature calcule s = k⁻¹(z + rd) (mod n), avec Q = dG. Le vérificateur pose w = s⁻¹, u₁ = zw, u₂ = rw. Alors u₁G + u₂Q = s⁻¹(z + rd)G = kG = R, donc x(P) (mod n) = r. Si low-s remplace s par n − s, le point reconstruit devient −R, qui possède la même abscisse; la vérification continue donc de réussir avec la forme basse.</p>
+  <p><strong>EdDSA.</strong> La signature calcule S = r + ka (mod ℓ), A = aB, R = rB. Ainsi SB = (r + ka)B = R + kA, qui est précisément l’équation vérifiée. Le vérificateur du projet ajoute des contrôles d’encodage canonique et de sous-groupe, plus stricts que la seule égalité algébrique.</p>
+</section>
+
+<section class="chapter" id="member2">
+  <h2>4. Membre 2 — ECDSA sur secp256k1</h2>
+  <h3>4.1 Clés, signature et vérification</h3>
+  <p>La clé privée est d ∈ [1,n−1] et la clé publique est Q = dG. Pour un message m, on calcule z = H(m), un nonce k ∈ [1,n−1], R = kG, r = x(R) (mod n), puis s = k⁻¹(z + rd) (mod n). Les valeurs r = 0 et s = 0 sont invalides.</p>
+  <p>La vérification contrôle les plages de r,s, calcule w = s⁻¹, u₁ = zw, u₂ = rw, puis accepte si P = u₁G + u₂Q ≠ O et x(P) (mod n) = r. La clé publique doit être sur la courbe; son encodage compressé occupe 33 octets. La signature brute r‖s utilise 64 octets.</p>
+  <h3>4.2 Génération déterministe du nonce</h3>
+  <p>La RFC 6979 dérive k par HMAC-SHA256 de la clé privée et du hash du message. Cela réduit la dépendance au générateur aléatoire pendant la signature. Un mode nonce imposé existe uniquement pour les expériences de vulnérabilité; il ne doit pas être utilisé pour signer des transactions réelles.</p>
+  <h3>4.3 Malléabilité et low-s</h3>
+  <p>Sans restriction, si (r,s) est valide, (r,n−s) est également valide puisque le point de vérification devient −R et garde la même abscisse. La politique low-s impose s ≤ n/2, ce qui normalise les signatures et rejette la forme haute. Elle ne protège pas contre la réutilisation d’un nonce.</p>
+  <h3>4.4 Validation</h3>
+  <p>Les tests vérifient les opérations sur les courbes secp256k1 et P-256, le vecteur officiel RFC 6979 P-256/SHA-256, le comportement low-s et des signatures de référence comparées à la bibliothèque <code>python-ecdsa</code>. Les vecteurs secp256k1 supplémentaires sont des données de test du projet, et non les vecteurs de l’annexe P-256 de la RFC 6979.</p>
+</section>
+
+<section class="chapter" id="member3">
+  <h2>5. Membre 3 — EdDSA / Ed25519</h2>
+  <h3>5.1 Dérivation des clés et signature</h3>
+  <p>La clé privée est une graine de 32 octets. SHA-512 de cette graine fournit un scalaire secret après clamping et un préfixe secret déterministe. La clé publique est A = aB. Pour signer M, le nonce est r = H(préfixe ‖ M) (mod ℓ), puis R = rB; le challenge vaut k = H(ENC(R) ‖ ENC(A) ‖ M) (mod ℓ), et S = r + ka (mod ℓ). La signature est ENC(R) ‖ ENC(S), soit 64 octets.</p>
+  <h3>5.2 Vérification et contrôles</h3>
+  <p>Le vérificateur contrôle les tailles, décode les points, exige S &lt; ℓ, vérifie l’encodage canonique et les conditions de sous-groupe, puis teste SB = R + kA. Les clés publiques et signatures générées sont comparées à PyNaCl.</p>
+  <p>Les tests incluent les vecteurs de la section 7.1 de la RFC 8032, y compris les messages de 1023 octets, ainsi que le rejet de messages et signatures modifiés. Le code est pédagogique : la dérivation déterministe évite les erreurs de génération aléatoire du nonce, mais ne rend pas l’implémentation à temps constant.</p>
+</section>
+
+<section class="chapter" id="member4">
+  <h2>6. Membre 4 — conception de la blockchain</h2>
+  <h3>6.1 Transaction et sérialisation</h3>
+  <p>Une transaction contient la clé publique de l’expéditeur, le destinataire, le montant, un nonce de compte, l’horodatage, le schéma (« ecdsa » ou « eddsa ») et la signature. Les champs signés sont sérialisés en JSON canonique, avec clés triées et représentation hexadécimale des octets. Le montant doit être strictement positif; les nonces sont des entiers non négatifs.</p>
+  <h3>6.2 Blocs, Merkle et preuve de travail</h3>
+  <p>Chaque bloc contient un index, le hash précédent, un horodatage, un nonce de minage et une liste de transactions. Chaque transaction est hachée par SHA-256; les hashes sont agrégés par paires jusqu’à la racine de Merkle. Si un niveau contient un nombre impair de feuilles, la dernière feuille est dupliquée.</p>
+  <p>Le hash d’en-tête du bloc engage l’index, le lien précédent, la racine de Merkle, l’horodatage et le nonce. La preuve de travail demande un hash commençant par un nombre configurable de zéros hexadécimaux. Le modèle sert à illustrer le contrôle de travail et ne représente pas un consensus distribué.</p>
+  <h3>6.3 Validation</h3>
+  <p>La validation rejoue les transactions de la genèse à la tête de chaîne. Elle vérifie les indices, les hashes précédents, la preuve de travail, les signatures, les soldes et l’ordre des nonces. Le mempool est revalidé avant minage afin de détecter la mutation d’une transaction après son ajout.</p>
+  <p>Les tests couvrent les deux schémas dans une même chaîne, les signatures invalide/modifiées, le solde insuffisant, le nonce rejoué, la racine de Merkle, la preuve de travail et l’altération des données d’un bloc. Une exécution de contrôle supplémentaire confirme la validation d’une chaîne comportant cinq blocs minés après la genèse.</p>
+</section>
+
+<section class="chapter" id="member5">
+  <h2>7. Membre 5 — analyse de sécurité</h2>
+  <h3>7.1 Réutilisation du nonce ECDSA</h3>
+  <p>Pour deux signatures utilisant le même nonce, s₁k = z₁ + rd et s₂k = z₂ + rd (mod n). Si s₁ ≠ s₂, une résolution modulaire donne k = (z₁ − z₂)/(s₁ − s₂) (mod n), puis d = (s₁k − z₁)/r (mod n). La clé privée peut donc être retrouvée sans résoudre l’ECDLP. L’expérience utilise des clés et nonces locaux de démonstration, jamais les clés d’un tiers.</p>
+  <h3>7.2 Biais de nonce et HNP/LLL</h3>
+  <p>Lorsque plusieurs nonces sont connus comme petits, la relation aᵢd + bᵢ ≡ kᵢ (mod n) devient une instance du problème Hidden Number. Le module de démonstration construit un réseau et applique LLL via SymPy. Le test du dépôt montre la récupération d’une clé de test avec douze signatures dont 32 bits de poids fort du nonce sont connus nuls. Il s’agit d’un biais volontairement fort pour illustrer le mécanisme, pas d’une mesure de difficulté pour des données réelles.</p>
+  <h3>7.3 Malléabilité et rejeu</h3>
+  <p>Le test de malléabilité construit (r,n−s), valide sans low-s et rejeté par la politique low-s. Le nonce de compte rejette une transaction déjà incluse lorsqu’elle est soumise de nouveau sur la même chaîne. Toutefois, la transaction ne contient pas de <em>chain-id</em> : un réseau distinct ayant le même état peut accepter le même message signé.</p>
+  <h3>7.4 EdDSA et canaux auxiliaires</h3>
+  <p>Ed25519 dérive son nonce de la graine et du message; il ne dépend donc pas d’un générateur aléatoire par signature. Cela réduit les risques de répétition dus à une panne de RNG. Cela ne neutralise pas une faute dans le calcul ou le hachage, ni une fuite par canal auxiliaire. L’arithmétique Python n’est pas à temps constant; une application réelle doit utiliser une bibliothèque cryptographique auditée.</p>
+</section>
+
+<section class="chapter" id="evaluation">
+  <h2>8. Évaluation expérimentale</h2>
+  <h3>8.1 Méthode et environnement</h3>
+  <p>Les mesures ont été relancées pour ce rapport sur Python 3.12.3, Linux x86_64 (glibc 2.39), avec python-ecdsa 0.19.2, PyNaCl 1.6.2, SymPy 1.14.0 et matplotlib 3.11.2. Les temps utilisent dix appels par répétition, sept répétitions après échauffement pour les opérations de signature, et trois répétitions pour le débit. Ils varient selon le matériel et la charge système.</p>
+  <h3>8.2 Temps moyens mesurés</h3>
+  <table>
+    <tr><th>Implémentation</th><th>Schéma</th><th>Génération clés (ms)</th><th>Signature (ms)</th><th>Vérification (ms)</th></tr>
+    <tr><td>Projet</td><td>ECDSA</td><td>25,85</td><td>4,40</td><td>9,96</td></tr>
+    <tr><td>Projet</td><td>EdDSA</td><td>4,06</td><td>8,38</td><td>17,18</td></tr>
+    <tr><td>python-ecdsa</td><td>ECDSA</td><td>1,39</td><td>1,52</td><td>5,27</td></tr>
+    <tr><td>PyNaCl</td><td>EdDSA</td><td>0,043</td><td>0,045</td><td>0,119</td></tr>
+  </table>
+  <p>Les bibliothèques de référence optimisent les opérations et PyNaCl utilise une implémentation native. Le code maison privilégie l’apprentissage et les contrôles explicites plutôt que la performance. Ces mesures ne permettent pas de conclure qu’un schéma est intrinsèquement plus rapide que l’autre : elles comparent des implémentations différentes.</p>
+  <figure>
+    <img src="../../bench/timings.png" alt="Graphique des temps de génération, signature et vérification">
+    <figcaption>Figure 2 — Temps mesurés pour le code maison et les bibliothèques de référence; échelle logarithmique.</figcaption>
+  </figure>
+  <h3>8.3 Tailles et débit de validation</h3>
+  <table>
+    <tr><th>Schéma / implémentation</th><th>Clé privée</th><th>Clé publique</th><th>Signature brute</th></tr>
+    <tr><td>ECDSA projet / python-ecdsa</td><td>32 octets</td><td>33 octets</td><td>64 octets</td></tr>
+    <tr><td>EdDSA projet / PyNaCl</td><td>32 octets</td><td>32 octets</td><td>64 octets</td></tr>
+  </table>
+  <table>
+    <tr><th>Transactions mixtes par bloc</th><th>Validation moyenne (ms)</th><th>Débit moyen (tx/s)</th></tr>
+    <tr><td>1</td><td>9,22</td><td>108,4</td></tr>
+    <tr><td>10</td><td>128,22</td><td>78,0</td></tr>
+    <tr><td>50</td><td>633,97</td><td>78,9</td></tr>
+  </table>
+  <p>Le benchmark de débit met la difficulté de preuve de travail à zéro afin d’isoler le coût de validation des signatures et des règles de chaîne. Il inclut la vérification cryptographique, les soldes/nonces et le recalcul des hashes; il ne mesure donc pas le débit d’un réseau ni le temps de minage.</p>
+  <figure>
+    <img src="../../bench/sizes.png" alt="Graphique des tailles de clés et signatures">
+    <figcaption>Figure 3 — Tailles brutes des clés et signatures utilisées.</figcaption>
+  </figure>
+  <figure>
+    <img src="../../bench/throughput.png" alt="Graphique du débit de validation">
+    <figcaption>Figure 4 — Débit de validation d’un bloc mixte selon le nombre de transactions.</figcaption>
+  </figure>
+</section>
+
+<section class="chapter" id="gui">
+  <h2>9. Interface graphique pédagogique</h2>
+  <p>Une interface de bureau Tkinter, démarrée par <code>python gui.py</code>, rend les démonstrations accessibles sans appeler directement les modules Python. L’onglet Signatures signe et vérifie un texte avec ECDSA ou EdDSA; la clé privée éphémère n’est pas affichée. L’onglet Blockchain permet de sélectionner un compte ECDSA ou EdDSA, d’envoyer une transaction, de miner puis de valider la chaîne. Un bouton tente de rejouer la dernière transaction afin de montrer le rejet par nonce de compte.</p>
+  <p>La fenêtre rappelle les limites du démonstrateur : difficulté de minage nulle, absence de réseau et de stockage durable, absence d’identifiant de chaîne et calculs Python non à temps constant. Les tests de la version courante incluent le chemin de signature; une vérification d’exécution a aussi testé l’ouverture Tkinter, une transaction EdDSA et le rejet du rejeu.</p>
+</section>
+
+<section class="chapter" id="validation">
+  <h2>10. Tests, exécution et reproductibilité</h2>
+  <p>La suite complète pytest de la version évaluée contient 135 tests réussis. Elle couvre les modules arithmétiques, les deux courbes, les signatures, les vecteurs RFC, l’interface commune, la blockchain, les attaques et le benchmark. Cette campagne est plus récente que le compte rendu Membre 4 fourni, qui rapportait 93 tests réussis et un test ignoré à une étape antérieure; les deux nombres correspondent à des états différents du dépôt.</p>
+  <h3>Commandes de reproduction</h3>
+  <pre><code>python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python gui.py
+python scripts/demo_member1.py
+python scripts/demo_member5.py --auto
+python bench/benchmark.py
+python bench/bench_ecdlp.py</code></pre>
+  <p>Les fichiers de mesures brutes produits par les scripts sont générés sous <code>bench/</code>. Les courbes incluses dans ce PDF ont été produites pendant la génération de cette version du rapport. Les mesures ne doivent pas être comparées à d’autres machines sans noter la plateforme, la version de Python et le nombre de répétitions.</p>
+</section>
+
+<section class="chapter" id="limits">
+  <h2>11. Limites et améliorations envisagées</h2>
+  <ul>
+    <li><strong>Pas une blockchain distribuée :</strong> le dépôt ne fournit ni réseau pair-à-pair, ni choix de chaîne/fork, ni stockage persistant, ni mécanisme de récompense.</li>
+    <li><strong>Preuve de travail pédagogique :</strong> la difficulté zéro utilisée par l’interface accélère la démonstration; la difficulté doit être bornée pour éviter un minage impraticable ou impossible.</li>
+    <li><strong>Rejeu inter-chaînes :</strong> inclure un identifiant de chaîne dans les octets signés est nécessaire pour différencier les réseaux.</li>
+    <li><strong>Cryptographie Python :</strong> les opérations ne sont pas garanties à temps constant; les clés de fonds réels nécessitent une bibliothèque auditée.</li>
+    <li><strong>Expérience ECDLP :</strong> les courbes jouets atteignent ici un ordre inférieur à 2²⁰; les courbes plus grandes exigent une génération efficace et un budget expérimental explicite.</li>
+    <li><strong>Rapport de performance :</strong> les résultats dépendent du système et du matériel; les données brutes doivent être archivées avec les livrables si une comparaison ultérieure est attendue.</li>
+  </ul>
+  <p>Les évolutions recommandées sont l’ajout d’un identifiant de chaîne, un test permanent de validation multi-blocs, une borne explicite de difficulté, l’archivage des CSV bruts et une comparaison plus poussée des coûts ECDLP avec des limites de taille clairement annoncées.</p>
+</section>
+
+<section class="chapter" id="conclusion">
+  <h2>12. Conclusion</h2>
+  <p>Le projet relie avec succès les bases mathématiques des courbes elliptiques à des signatures numériques puis à une blockchain simplifiée. Les implémentations et les tests rendent visibles les différences de format, de nonce et de vérification entre ECDSA et EdDSA. La chaîne accepte les deux schémas, engage les transactions dans une racine de Merkle, contrôle la preuve de travail et rejoue les règles de solde et de nonce lors de sa validation.</p>
+  <p>Les démonstrations de sécurité montrent que réutiliser un nonce ECDSA peut révéler la clé privée, qu’un biais peut être exploité par une méthode de réseau, que low-s réduit la malléabilité et qu’un nonce de compte empêche le rejeu local. EdDSA supprime la dépendance au hasard pendant la signature, mais ne supprime pas les risques d’implémentation ou de canal auxiliaire.</p>
+  <p>La version étudiée est un prototype pédagogique validé par ses tests, et non un produit de sécurité. Les mesures relancées confirment surtout l’écart attendu entre les calculs Python écrits pour apprendre et les bibliothèques optimisées. Les limites et les travaux futurs sont explicités afin que les résultats ne soient pas surinterprétés.</p>
+  <h3>Références</h3>
+  <ol>
+    <li>Certicom Research, <em>SEC 2: Recommended Elliptic Curve Domain Parameters</em>, version 2.0, 2010.</li>
+    <li>T. Pornin, <em>RFC 6979 — Deterministic Usage of the Digital Signature Algorithm (DSA) and ECDSA</em>, 2013.</li>
+    <li>S. Josefsson et I. Liusvaara, <em>RFC 8032 — Edwards-Curve Digital Signature Algorithm (EdDSA)</em>, 2017.</li>
+    <li>NIST, <em>FIPS 186-4 — Digital Signature Standard</em>, 2013.</li>
+    <li>Documentation des bibliothèques utilisées pour les comparaisons : python-ecdsa, PyNaCl et SymPy.</li>
+  </ol>
+</section>
+
+<section class="chapter" id="appendix-tests">
+  <h2>Annexe A — matrice de validation</h2>
+  <p>Cette matrice relie les objectifs de l’énoncé aux tests et aux démonstrations présents dans le dépôt. Le nombre global de tests est celui obtenu lors de la campagne du 28 décembre 2026; il ne constitue pas un niveau de couverture de code ni une preuve formelle.</p>
+  <table>
+    <tr><th>Composant</th><th>Scénarios vérifiés</th><th>Preuve dans le dépôt</th></tr>
+    <tr><td>Arithmétique</td><td>Identité de Bézout, inverse, racines dans plusieurs classes de p, primalité, conversions d’octets et entrées invalides.</td><td><code>tests/test_modarith.py</code></td></tr>
+    <tr><td>Weierstrass</td><td>Points connus, ordre de G, lois de groupe, méthodes affine/jacobienne/ladder et encodage.</td><td><code>tests/test_weierstrass.py</code>, <code>tests/test_secp256k1.py</code></td></tr>
+    <tr><td>Edwards</td><td>Base Ed25519, addition, encodage, torsion, cofacteur et vecteurs de la RFC 8032.</td><td><code>tests/test_edwards.py</code>, <code>tests/test_eddsa.py</code></td></tr>
+    <tr><td>ECDLP</td><td>Comptage de points, courbes jouets, résolution par force brute, BSGS et Pollard rho.</td><td><code>tests/test_ecdlp.py</code>, <code>bench/bench_ecdlp.py</code></td></tr>
+    <tr><td>ECDSA</td><td>Signature/vérification, altération, low-s, nonce imposé, RFC 6979 et comparaison bibliothèque.</td><td><code>tests/test_ecdsa.py</code></td></tr>
+    <tr><td>Blockchain</td><td>Schémas mixtes, Merkle, preuve de travail, soldes, nonces, altérations et signatures incorrectes.</td><td><code>tests/test_chain.py</code></td></tr>
+    <tr><td>Attaques</td><td>Récupération avec nonce réutilisé/biaisé, malléabilité et rejeu local.</td><td><code>tests/test_attacks.py</code></td></tr>
+    <tr><td>Interface</td><td>Signature et vérification de messages avec les deux schémas.</td><td><code>tests/test_gui.py</code>; parcours graphique vérifié en exécution.</td></tr>
+  </table>
+  <h3>Vecteurs et comparaison</h3>
+  <p>Pour Ed25519, la suite comprend les vecteurs RFC 8032 de tailles de message différentes, dont le vecteur de 1023 octets. Pour ECDSA, le vecteur officiel RFC 6979 utilisé concerne P-256 avec SHA-256; le projet teste également des vecteurs secp256k1 et compare les signatures à python-ecdsa. Ces deux familles de vecteurs doivent rester étiquetées séparément dans toute reproduction.</p>
+  <p>Les conversions de format vérifient les clés publiques ECDSA compressées sur 33 octets, les clés publiques Ed25519 sur 32 octets et les signatures brutes sur 64 octets. La blockchain refuse le faux schéma de test et vérifie que le type de schéma signé correspond au schéma employé lors de la vérification.</p>
+  <div class="callout">
+    <strong>Commande de validation :</strong> depuis la racine du dépôt, activer l’environnement virtuel puis exécuter <code>python -m pytest -q</code>. La campagne associée à ce PDF a donné 135 tests réussis.
+  </div>
+</section>
+
+<section class="chapter" id="appendix-example">
+  <h2>Annexe B — exemple numérique et parcours d’une transaction</h2>
+  <h3>B.1 Exemple ECDSA sur une petite courbe</h3>
+  <p>Pour illustrer les calculs sans manipuler des nombres de 256 bits, considérons la courbe jouet y² = x³ + 2x + 2 (mod 17), le point de base G = (5,1) et son ordre n = 19. Prenons la clé privée d = 7, le hash de message z = 4 et le nonce de démonstration k = 10.</p>
+  <ol>
+    <li>Calculer R = kG = 10G = (7,11).</li>
+    <li>Poser r = x(R) (mod n) = 7.</li>
+    <li>Comme 10⁻¹ (mod 19) = 2, calculer s = 2 × (4 + 7 × 7) (mod 19) = 11.</li>
+    <li>La signature est (r,s) = (7,11); la clé publique est Q = dG = 7G.</li>
+  </ol>
+  <p>Pour vérifier, 11⁻¹ (mod 19) = 7, u₁ = 4 × 7 (mod 19) = 9 et u₂ = 7 × 7 (mod 19) = 11. Le point obtenu est P = 9G + 11Q = 10G = (7,11). Il n’est pas à l’infini et x(P) (mod 19) = 7 = r; la vérification accepte donc la signature.</p>
+  <div class="callout warning">
+    Cet exemple est uniquement didactique : une courbe d’ordre 19 ne fournit aucune sécurité cryptographique. Les implémentations de production utilisent les paramètres standard de secp256k1 ou Ed25519 et des bibliothèques auditées.
+  </div>
+  <h3>B.2 Parcours d’une transaction dans le projet</h3>
+  <ol>
+    <li>Créer un compte en générant une paire de clés ECDSA ou EdDSA; l’adresse expéditeur est la clé publique.</li>
+    <li>Construire la transaction avec destinataire, montant positif, nonce attendu, horodatage et nom du schéma.</li>
+    <li>Sérialiser les champs signés de manière canonique et signer ces octets avec la clé privée.</li>
+    <li>À l’ajout au mempool, vérifier la signature, le nonce et le solde. Une transaction dont le schéma ou le contenu change est rejetée.</li>
+    <li>Au minage, revalider les transactions en attente, calculer la racine de Merkle, fabriquer le bloc et chercher un nonce satisfaisant la difficulté.</li>
+    <li>Lors de la validation complète, repartir de la genèse et rejouer les transactions; recalculer les hashes, les racines, les soldes et les nonces.</li>
+  </ol>
+  <p>Dans la démonstration graphique, deux comptes financés permettent de choisir ECDSA ou EdDSA pour l’expéditeur. Après inclusion, le nonce du compte est incrémenté. Le bouton de rejeu resoumet exactement la transaction précédente : sa signature reste valide, mais son ancien nonce ne correspond plus au nonce attendu, donc l’ajout est refusé.</p>
+  <p>Cette règle protège contre la répétition locale. Elle n’empêche pas à elle seule une transaction signée d’être rejouée sur une autre chaîne; pour cela, un identifiant de chaîne doit faire partie des données signées.</p>
+</section>
+
+</body>
+</html>
